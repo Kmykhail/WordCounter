@@ -10,11 +10,10 @@
 
 class WordCounter {
 private:
-  using word_count_t = std::unordered_map<std::string_view, size_t>;
-
   class Worker {
   private:
-    word_count_t _wordCount;
+    using wordView_count_t = std::unordered_map<std::string_view, size_t>;
+    wordView_count_t _wordCount;
 
     friend WordCounter;
 
@@ -30,7 +29,8 @@ private:
 
 private:
   FileManager _fileManager;
-  word_count_t _uniqueWordCount;
+  using wordString_count_t = std::unordered_map<std::string_view, size_t>;
+  wordString_count_t _uniqueWordCount;
 
 public:
   explicit WordCounter(std::string_view filePath);
@@ -42,5 +42,5 @@ public:
   WordCounter(WordCounter &&) noexcept = default;
   WordCounter &operator=(WordCounter &&) = delete;
 
-  const word_count_t &count_words();
+  const wordString_count_t &count_words();
 };

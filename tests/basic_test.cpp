@@ -146,9 +146,13 @@ int main() {
     std::println("Speedup factor: {:.2f}x", speedup);
 
     // Assert at least 3x improvement over naive execution
+#ifndef PROFILING
     assert(speedup >= 3.0 && "Implementation did not meet performance "
                              "constraints of >= 3x speedup.");
     std::println("Performance check passed!");
+#else
+    std::println("Performance check bypassed (profiling enabled).");
+#endif
 
     // Clean up
     fs::remove(filepath);

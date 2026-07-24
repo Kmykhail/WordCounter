@@ -21,10 +21,11 @@ WordCounter::WordCounter(std::string_view filePath) {
   _fileManager.openFile(filePath);
 }
 
-const WordCounter::word_count_t &WordCounter::count_words() {
-  std::println("___func: {}", __func__);
-
+const WordCounter::wordString_count_t &WordCounter::count_words() {
   const size_t numThreads = getThreadsNumber();
+#ifdef DEBUG
+  std::println("___func: {}, thread numbers: {}", __func__, numThreads);
+#endif
   const size_t fileSize = _fileManager.getFileSize();
   const size_t chunck_size = fileSize / numThreads;
   const char *mmapPtr = _fileManager.getMmapPtr();
@@ -58,7 +59,6 @@ size_t WordCounter::getThreadsNumber() const {
   size_t fileSizeMb = _fileManager.getFileSize() / (1 * MB);
   size_t numThreads =
       std::min(getMaxThreads(), fileSizeMb / WORKLOAD_PER_THREAD_MB);
-  std::println("___func: {}, thread numbers: {}", __func__, numThreads);
   return numThreads ? numThreads : 1;
 }
 
@@ -74,54 +74,48 @@ size_t WordCounter::getThreadsNumber() const {
 void WordCounter::Worker::do_work(size_t workerId, const char *const rawStart,
                                   const char *const rawEnd,
                                   const char *const absoluteEnd) {
+#ifdef DEBUG
   std::println("___func: {}, workerId: {}, threadId: {}, rawStart addr: {}, "
                "rawEnd addr: {}, absoluteEnd: {}",
                __func__, workerId, std::this_thread::get_id(),
                static_cast<void *>(&(*const_cast<char *>(rawStart))),
                static_cast<void *>(&(*const_cast<char *>(rawEnd))),
                static_cast<void *>(&(*const_cast<char *>(absoluteEnd))));
+#endif
 
   auto curr = rawStart;
-  while (curr < rawEnd && curr != nullptr) {
-    // move curr pointer to the start of word
-    {
-      while (curr < rawEnd && std::isspace(*curr)) {
+  if (workerId > 0 && curr < rawEnd) {
+    if (std::isalnum(static_cast<unsigned char>(*(curr - 1)))) {
+      while (curr < rawEnd && std::isalnum(static_cast<unsigned char>(*curr))) {
         curr++;
       }
+    }
+  }
 
-      if (curr >= rawEnd || curr == nullptr) {
-        break;
-      }
+  while (curr < rawEnd) {
+    while (curr < rawEnd && std::isspace(static_cast<unsigned char>(*curr))) {
+      curr++;
+    }
 
-      /*
-        To guarantees that there will be exactly the beginning of a new word,
-        need to add offset if the curr isn't the first letter of the word
-      */
-      while (1) {
-        bool isWordStart =
-            std::isalnum(*curr) &&
-            ((workerId == 0 && curr == rawStart) || !std::isalnum(*(curr - 1)));
-
-        if (curr >= rawEnd || isWordStart)
-          break;
-        curr++;
-      }
-
-      if (curr >= rawEnd || curr == nullptr) {
-        break;
-      }
+    if (curr >= rawEnd) {
+      break;
     }
 
     const char *startWord = curr;
-    while (curr < absoluteEnd && std::isalnum(*curr))
+    while (curr < absoluteEnd &&
+           std::isalnum(static_cast<unsigned char>(*curr)))
       curr++;
 
-    _wordCount[std::string_view(startWord, curr)]++;
+    if (curr > startWord) {
+      _wordCount[std::string_view(startWord, curr)]++;
+    }
   }
 }
 
 void WordCounter::mergeWords(const std::vector<Worker> &workers) {
+#ifdef DEBUG
   std::println("___fucn: {}", __func__);
+#endif
   for (const auto &worker : workers) {
     for (const auto &[word, count] : worker._wordCount) {
       _uniqueWordCount[word] += count;

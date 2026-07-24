@@ -26,14 +26,19 @@ FileManager::~FileManager() {
 }
 
 void FileManager::openFile(std::string_view filePath) {
+#ifdef DEBUG
   std::println("___func: {}", __func__);
+#endif
 
   if (filePath.empty()) {
     throw std::runtime_error("Empty filepath");
   }
 
-  if (_fd = open(filePath.data(), O_RDONLY); _fd == -1) {
-    throw std::runtime_error("Can't open file: " + std::string(filePath));
+  {
+    std::string safePath(filePath);
+    if (_fd = open(safePath.c_str(), O_RDONLY); _fd == -1) {
+      throw std::runtime_error("Can't open file: " + safePath);
+    }
   }
 
   struct stat sb;
