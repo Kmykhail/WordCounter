@@ -61,3 +61,4 @@ void FileManager::openFile(std::string_view filePath) {
 size_t FileManager::getFileSize() const { return _file_size; }
 
 const char *FileManager::getMmapPtr() const { return _mmapPtr; }
+

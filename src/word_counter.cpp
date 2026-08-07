@@ -62,15 +62,6 @@ size_t WordCounter::getThreadsNumber() const {
   return numThreads ? numThreads : 1;
 }
 
-/*
-- Worker has to start scanning the word from the start.
-    StartWord - is the first letter or diggit which starts after SPACE/TAB
-
-- Worker has to finish scanning the word if it isn't the end of current
-  word.
-    EndWord - it is the word where after last character can be symbol which
-    isn't letter or diggit.
-*/
 void WordCounter::Worker::do_work(size_t workerId, const char *const rawStart,
                                   const char *const rawEnd,
                                   const char *const absoluteEnd) {
